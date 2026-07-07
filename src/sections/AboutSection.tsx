@@ -36,6 +36,7 @@ const AboutSection: React.FC = () => {
   const pathRef = useRef<SVGPathElement>(null);
   const pathRefCore = useRef<SVGPathElement>(null);
   const mouseImgRef = useRef<HTMLImageElement>(null);
+  const mouseContainerRef = useRef<HTMLDivElement>(null);
   // Invisible marker div placed at the cable port of the mouse image.
   // CSS rotation on the parent is applied, so getBoundingClientRect()
   // gives the exact post-rotation screen position — no trig needed.
@@ -43,70 +44,88 @@ const AboutSection: React.FC = () => {
 
   // Wire path (initial placeholder fallback)
   const wirePath = `
-    M 500 0 
-    C 500 400, 850 600, 850 1000
-    C 850 1400, 150 1600, 150 2000
-    C 200 2300, 500 2600, 500 3000
-    C 500 3400, 380 3300, 380 3300
+    M 500 0
+    C 500 350, 900 700, 850 1000
+    C 800 1300, 100 1700, 150 2000
+    C 200 2300, 500 2650, 500 3000
+    C 500 3350, 400 3300, 380 3300
   `;
 
   useEffect(() => {
-    const mouseImg = mouseImgRef.current;
 
     const updatePath = () => {
-      const portMarker = cablePortRef.current;
-      const svgElement = sectionRef.current?.querySelector('svg');
-      const path = pathRef.current;
-      const pathCore = pathRefCore.current;
-      if (!portMarker || !svgElement || !path || !pathCore) return;
+      const container = mouseContainerRef.current;
+      const section   = sectionRef.current;
+      const path      = pathRef.current;
+      const pathCore  = pathRefCore.current;
+      if (!container || !section || !path || !pathCore) return;
 
-      // CSS has already applied the rotation — just read the screen position
-      const portRect = portMarker.getBoundingClientRect();
-      const svgRect  = svgElement.getBoundingClientRect();
+      // ── Use DOCUMENT-SPACE coordinates (scroll-independent) ─────────────────
+      // The mouse never moves relative to the section, so the SVG coords of the
+      // cable port are CONSTANT. We only need to recalculate on resize, NOT on
+      // every scroll frame. getBoundingClientRect() + scrollY converts viewport
+      // coords to document coords without needing the result to be scroll-stable.
 
-      // Cable port centre in screen-space
-      const screen_px = portRect.left + portRect.width  / 2;
-      const screen_py = portRect.top  + portRect.height / 2;
+      const scroll = window.scrollY;
 
-      // Convert to SVG viewBox coords (viewBox = 0 0 1000 4000)
-      const svg_px = ((screen_px - svgRect.left) / svgRect.width)  * 1000;
-      const svg_py = ((screen_py - svgRect.top)  / svgRect.height) * 4000;
+      // Section bounds in document space
+      const sectionRect  = section.getBoundingClientRect();
+      const sectionLeft  = sectionRect.left  + window.scrollX;
+      const sectionTop   = sectionRect.top   + scroll;
+      const sectionW     = section.offsetWidth;
+      const sectionH     = section.offsetHeight;
 
-      // ── Smooth zig-zag with G1 continuity at every junction ──────────────
-      //
-      // Junction points (SVG viewBox 0 0 1000 4000):
-      //   P0 = (500,    0)  — start (centre-top)
-      //   P1 = (850, 1000)  — swing right
-      //   P2 = (150, 2000)  — swing left
-      //   P3 = (500, 3000)  — return to centre
-      //   P4 = (svg_px, svg_py) — cable port on mouse
-      //
-      // G1 rule: outgoing_CP = 2 * junction - incoming_CP
-      //   At P1: incoming CP2 = (900, 700)  → outgoing CP1 = 2*(850,1000)-(900,700) = (800,1300)
-      //   At P2: incoming CP2 = (100, 1700) → outgoing CP1 = 2*(150,2000)-(100,1700) = (200,2300)
-      //   At P3: incoming CP2 = (500, 2650) → outgoing CP1 = 2*(500,3000)-(500,2650) = (500,3350)
+      // Container bounds in document space
+      const cRect        = container.getBoundingClientRect();
+      const cDocLeft     = cRect.left  + window.scrollX;
+      const cDocTop      = cRect.top   + scroll;
 
-      // Final segment: smooth droop from P3 down toward the cable port
-      // cp1 mirrors the incoming direction at P3 for G1 continuity
-      const cp1X = 500;
+      // Centre of the (rotated) container — getBoundingClientRect centre is
+      // invariant to rotation, so this is the true visual centre.
+      const cx = cDocLeft + cRect.width  / 2;
+      const cy = cDocTop  + cRect.height / 2;
+
+      // Unrotated layout dimensions (offsetWidth/Height ignore CSS transform)
+      const cw = container.offsetWidth;
+      const ch = container.offsetHeight;
+
+      // Cable port in unrotated image-space (x_pct=0.596, y_pct=0.072)
+      const vx = (0.596 - 0.5) * cw;
+      const vy = (0.072 - 0.5) * ch;
+
+      // CSS rotate(15deg) clockwise: x’ = vx·cosθ − vy·sinθ,  y’ = vx·sinθ + vy·cosθ
+      const theta = 15 * Math.PI / 180;
+      const port_x = cx + vx * Math.cos(theta) - vy * Math.sin(theta);
+      const port_y = cy + vx * Math.sin(theta) + vy * Math.cos(theta);
+
+      // Convert document coords → SVG viewBox (0 0 1000 4000)
+      const svg_px = ((port_x - sectionLeft) / sectionW) * 1000;
+      const svg_py = ((port_y - sectionTop)  / sectionH) * 4000;
+
+      // ── G1-smooth final segment to cable port ────────────────────────────────
+      // G1 at P3=(500,3000): reflection of incoming CP2=(500,2650) is (500,3350).
+      // BUT if we fix cp1X at 500 (straight down) while svg_px is far to the left,
+      // the curve makes a sharp horizontal swing — visible as a kink/twitch.
+      // Fix: blend cp1X toward svg_px so the arc starts curving toward the port
+      // immediately, creating a smooth sweeping droop.
+      // cp1: leans 35% from P3-centre toward the port for a graceful sweep
+      const cp1X = 500 + (svg_px - 500) * 0.35;
       const cp1Y = 3350;
 
-      // cp2 gives a gentle tangent approach into the cable port (matching ~15° mouse tilt)
-      const theta = 15 * Math.PI / 180;
-      const L = 60;
+      // cp2: approach from well above the port at the cable's natural entry angle
+      // A longer L gives a smoother, more cable-like droop into the connector
+      const L    = 250;
       const cp2X = svg_px + Math.sin(theta) * L;
       const cp2Y = svg_py - Math.cos(theta) * L;
 
-      const newPath = `
-        M 500 0
-        C 500 350, 900 700, 850 1000
-        C 800 1300, 100 1700, 150 2000
-        C 200 2300, 500 2650, 500 3000
-        C ${cp1X} ${cp1Y}, ${cp2X} ${cp2Y}, ${svg_px} ${svg_py}
-      `;
+      const d = `M 500 0
+        C 500 350,900 700,850 1000
+        C 800 1300,100 1700,150 2000
+        C 200 2300,500 2650,500 3000
+        C ${cp1X} ${cp1Y},${cp2X} ${cp2Y},${svg_px} ${svg_py}`;
 
-      path.setAttribute('d', newPath);
-      pathCore.setAttribute('d', newPath);
+      path.setAttribute('d', d);
+      pathCore.setAttribute('d', d);
     };
 
     const ctx = gsap.context(() => {
@@ -125,6 +144,9 @@ const AboutSection: React.FC = () => {
         });
 
         // Scroll drawing for the rest (from 67 to 0)
+        // scrub: true = zero lag, wire tracks scroll position exactly.
+        // This eliminates the 100ms trailing lag that made the wire
+        // feel like it couldn't fully reach the cable port.
         gsap.fromTo(wirePaths,
           { strokeDashoffset: 67 },
           {
@@ -134,10 +156,38 @@ const AboutSection: React.FC = () => {
               trigger: sectionRef.current,
               start: 'top top',
               end: 'bottom bottom',
-              scrub: 0.1, // Snappy scroll tracking
+              scrub: true,   // exact 1:1 tracking, zero lag
             },
           }
         );
+      }
+
+      // ── Mouse dull → glow-on-connect ────────────────────────────────────────
+      // Mouse starts fully dull. When it scrolls into view (the CTA slide)
+      // the wire "connects" and the mouse powers up with colour + orange glow.
+      const mouseContainer = mouseContainerRef.current;
+      if (mouseContainer) {
+        // Initial state: fully greyscale + very dark
+        gsap.set(mouseContainer, {
+          filter: 'grayscale(100%) brightness(0.2)',
+        });
+
+        // Animate from dull to full colour + glow, triggered by the mouse
+        // container itself scrolling into view — reliable regardless of section height.
+        gsap.to(mouseContainer, {
+          filter:
+            'grayscale(0%) brightness(1.1)' +
+            ' drop-shadow(0 0 30px rgba(255,107,0,0.9))' +
+            ' drop-shadow(0 0 80px rgba(255,107,0,0.45))' +
+            ' drop-shadow(0 0 140px rgba(255,107,0,0.2))',
+          ease: 'power2.inOut',
+          scrollTrigger: {
+            trigger: mouseContainer,      // trigger ON the mouse element
+            start: 'top 85%',            // starts entering viewport from bottom
+            end: 'center 40%',           // fully in view / wire connected
+            scrub: 0.8,                  // smooth, follows scroll
+          },
+        });
       }
 
       // Slide-up elements
@@ -192,15 +242,19 @@ const AboutSection: React.FC = () => {
 
     }, sectionRef);
 
-    // Run updatePath every animation frame — compatible with Lenis smooth scroll
-    gsap.ticker.add(updatePath);
+    // ── Call updatePath once (on load + resize only) ───────────────────────────
+    // The mouse is statically placed inside the section — its SVG coordinates
+    // don’t change while scrolling, only when the viewport is resized.
+    // Removing gsap.ticker.add(updatePath) eliminates 60fps getBoundingClientRect
+    // calls that were causing layout reflows and scroll jank.
+    updatePath();
     window.addEventListener('resize', updatePath);
 
-    // Extra timeouts for layout settling after image loads
-    const t1 = setTimeout(updatePath, 100);
-    const t2 = setTimeout(updatePath, 500);
-    const t3 = setTimeout(updatePath, 1200);
+    const t1 = setTimeout(updatePath, 200);   // after React paint
+    const t2 = setTimeout(updatePath, 600);   // after fonts / GSAP settle
+    const t3 = setTimeout(updatePath, 1500);  // after images fully loaded
 
+    const mouseImg = mouseImgRef.current;
     if (mouseImg) {
       if (mouseImg.complete) updatePath();
       else mouseImg.addEventListener('load', updatePath);
@@ -208,7 +262,6 @@ const AboutSection: React.FC = () => {
 
     return () => {
       ctx.revert();
-      gsap.ticker.remove(updatePath);
       window.removeEventListener('resize', updatePath);
       clearTimeout(t1);
       clearTimeout(t2);
@@ -224,7 +277,10 @@ const AboutSection: React.FC = () => {
       className="relative w-full bg-[#050505] flex flex-col"
     >
       {/* ── Wire SVG ─────────────────────────────────────────────────── */}
-      <div className="absolute inset-0 w-full h-full max-w-[1400px] mx-auto z-0 pointer-events-none">
+      {/* isolation: isolate creates a GPU compositing layer for the SVG,
+          preventing the wire filter from causing full-page repaints. */}
+      <div className="absolute inset-0 w-full h-full max-w-[1400px] mx-auto z-0 pointer-events-none"
+           style={{ isolation: 'isolate' }}>
         <svg
           className="w-full h-full"
           viewBox="0 0 1000 4000"
@@ -415,6 +471,7 @@ const AboutSection: React.FC = () => {
              div inside inherits the transform, letting getBoundingClientRect()
              return the exact post-rotation screen position of the cable port ── */}
         <div
+          ref={mouseContainerRef}
           className="absolute top-1/2 -translate-y-[45%] left-[-5%] w-[45%] max-w-[750px] z-10"
           style={{ transform: 'translateY(-45%) rotate(15deg)', top: '50%' }}
         >
@@ -428,14 +485,11 @@ const AboutSection: React.FC = () => {
                        pointer-events-none select-none"
           />
 
-          {/* Cable port marker — positioned at the exact pixel where the
-               cable exits the mouse in the UNROTATED image coordinate space.
-               After the parent rotation, getBoundingClientRect() on this div
-               gives the true rotated screen position with zero trig error. */}
+          {/* cable port hidden marker kept for fallback – not used in updatePath */}
           <div
             ref={cablePortRef}
             className="absolute pointer-events-none"
-            style={{ left: '62%', top: '6%', width: '4px', height: '4px' }}
+            style={{ left: '59.6%', top: '7.2%', width: '2px', height: '2px' }}
           />
 
           {/* ── Left-button download group ── */}
