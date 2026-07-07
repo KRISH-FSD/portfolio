@@ -2,177 +2,532 @@ import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Download } from 'lucide-react';
-import { useTiltCard } from '@/hooks/useTiltCard';
 
 gsap.registerPlugin(ScrollTrigger);
 
+// Helper function to split text into words for animation
+const SplitWords = ({ text }: { text: string }) => {
+  return (
+    <>
+      {text.split(' ').map((word, i) => (
+        <span key={i} className="inline-block overflow-hidden mr-[0.25em] align-top">
+          <span className="inline-block word-reveal">{word}</span>
+        </span>
+      ))}
+    </>
+  );
+};
+
+// Helper function to split text into characters for animation
+const SplitChars = ({ text }: { text: string }) => {
+  return (
+    <>
+      {text.split('').map((char, i) => (
+        <span key={i} className="inline-block overflow-hidden align-top">
+          <span className="inline-block char-stagger">{char === ' ' ? '\u00A0' : char}</span>
+        </span>
+      ))}
+    </>
+  );
+};
+
 const AboutSection: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
-  const leftCardRef = useTiltCard<HTMLDivElement>({
-    maxRotationX: 10,
-    maxRotationY: 10,
-    glowColor: 'rgba(217, 68, 54, 0.15)',
-  });
-  const rightCardRef = useRef<HTMLDivElement>(null);
-  const imageWrapRef = useRef<HTMLDivElement>(null);
-  const portraitRef = useRef<HTMLImageElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
+  const pathRef = useRef<SVGPathElement>(null);
+  const pathRefCore = useRef<SVGPathElement>(null);
+  const mouseImgRef = useRef<HTMLImageElement>(null);
+  // Invisible marker div placed at the cable port of the mouse image.
+  // CSS rotation on the parent is applied, so getBoundingClientRect()
+  // gives the exact post-rotation screen position — no trig needed.
+  const cablePortRef = useRef<HTMLDivElement>(null);
+
+  // Wire path (initial placeholder fallback)
+  const wirePath = `
+    M 500 0 
+    C 500 400, 850 600, 850 1000
+    C 850 1400, 150 1600, 150 2000
+    C 200 2300, 500 2600, 500 3000
+    C 500 3400, 380 3300, 380 3300
+  `;
 
   useEffect(() => {
+    const mouseImg = mouseImgRef.current;
+
+    const updatePath = () => {
+      const portMarker = cablePortRef.current;
+      const svgElement = sectionRef.current?.querySelector('svg');
+      const path = pathRef.current;
+      const pathCore = pathRefCore.current;
+      if (!portMarker || !svgElement || !path || !pathCore) return;
+
+      // CSS has already applied the rotation — just read the screen position
+      const portRect = portMarker.getBoundingClientRect();
+      const svgRect  = svgElement.getBoundingClientRect();
+
+      // Cable port centre in screen-space
+      const screen_px = portRect.left + portRect.width  / 2;
+      const screen_py = portRect.top  + portRect.height / 2;
+
+      // Convert to SVG viewBox coords (viewBox = 0 0 1000 4000)
+      const svg_px = ((screen_px - svgRect.left) / svgRect.width)  * 1000;
+      const svg_py = ((screen_py - svgRect.top)  / svgRect.height) * 4000;
+
+      // ── Smooth zig-zag with G1 continuity at every junction ──────────────
+      //
+      // Junction points (SVG viewBox 0 0 1000 4000):
+      //   P0 = (500,    0)  — start (centre-top)
+      //   P1 = (850, 1000)  — swing right
+      //   P2 = (150, 2000)  — swing left
+      //   P3 = (500, 3000)  — return to centre
+      //   P4 = (svg_px, svg_py) — cable port on mouse
+      //
+      // G1 rule: outgoing_CP = 2 * junction - incoming_CP
+      //   At P1: incoming CP2 = (900, 700)  → outgoing CP1 = 2*(850,1000)-(900,700) = (800,1300)
+      //   At P2: incoming CP2 = (100, 1700) → outgoing CP1 = 2*(150,2000)-(100,1700) = (200,2300)
+      //   At P3: incoming CP2 = (500, 2650) → outgoing CP1 = 2*(500,3000)-(500,2650) = (500,3350)
+
+      // Final segment: smooth droop from P3 down toward the cable port
+      // cp1 mirrors the incoming direction at P3 for G1 continuity
+      const cp1X = 500;
+      const cp1Y = 3350;
+
+      // cp2 gives a gentle tangent approach into the cable port (matching ~15° mouse tilt)
+      const theta = 15 * Math.PI / 180;
+      const L = 60;
+      const cp2X = svg_px + Math.sin(theta) * L;
+      const cp2Y = svg_py - Math.cos(theta) * L;
+
+      const newPath = `
+        M 500 0
+        C 500 350, 900 700, 850 1000
+        C 800 1300, 100 1700, 150 2000
+        C 200 2300, 500 2650, 500 3000
+        C ${cp1X} ${cp1Y}, ${cp2X} ${cp2Y}, ${svg_px} ${svg_py}
+      `;
+
+      path.setAttribute('d', newPath);
+      pathCore.setAttribute('d', newPath);
+    };
+
     const ctx = gsap.context(() => {
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const revealItems = gsap.utils.toArray<HTMLElement>('.about-content-reveal');
 
-      gsap.set([leftCardRef.current, rightCardRef.current], {
-        opacity: 0,
-        y: reduceMotion ? 0 : 54,
-      });
+      // Wire animation (animating both paths in sync using class selector)
+      const wirePaths = sectionRef.current?.querySelectorAll('.wire-path');
+      if (wirePaths && wirePaths.length > 0) {
+        gsap.set(wirePaths, { strokeDasharray: 100, strokeDashoffset: 100 });
 
-      gsap.set(imageWrapRef.current, {
-        clipPath: reduceMotion ? 'inset(0% 0% 0% 0% round 18px)' : 'inset(12% 10% 12% 10% round 18px)',
-        scale: reduceMotion ? 1 : 0.96,
-      });
-
-      gsap.set(portraitRef.current, {
-        scale: reduceMotion ? 1 : 1.08,
-        y: reduceMotion ? 0 : 24,
-      });
-
-      gsap.set(revealItems, {
-        opacity: 0,
-        y: reduceMotion ? 0 : 24,
-      });
-
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: 'top 74%',
-          toggleActions: 'play none none reverse',
-        },
-        defaults: { ease: 'power3.out' },
-      });
-
-      tl.to([leftCardRef.current, rightCardRef.current], {
-          opacity: 1,
-          y: 0,
-          duration: 0.95,
-          stagger: 0.12,
-        })
-        .to(imageWrapRef.current, {
-          clipPath: 'inset(0% 0% 0% 0% round 18px)',
-          scale: 1,
-          duration: 0.95,
-        }, '-=0.62')
-        .to(portraitRef.current, {
-          scale: 1,
-          y: 0,
-          duration: 0.95,
-        }, '<')
-        .to(revealItems, {
-          opacity: 1,
-          y: 0,
-          duration: 0.62,
-          stagger: 0.08,
-        }, '-=0.5');
-
-      if (!reduceMotion) {
-        gsap.to(portraitRef.current, {
-          y: -22,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: 0.8,
-          },
+        // Initial drawing intro for Slide 1 (draws the first 33% of the wire)
+        gsap.to(wirePaths, {
+          strokeDashoffset: 67,
+          duration: 1.5,
+          ease: 'power3.out',
+          delay: 0.2
         });
+
+        // Scroll drawing for the rest (from 67 to 0)
+        gsap.fromTo(wirePaths,
+          { strokeDashoffset: 67 },
+          {
+            strokeDashoffset: 0,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top top',
+              end: 'bottom bottom',
+              scrub: 0.1, // Snappy scroll tracking
+            },
+          }
+        );
       }
+
+      // Slide-up elements
+      gsap.utils.toArray('.slide-up').forEach((el: any) => {
+        gsap.fromTo(el,
+          { y: 60, opacity: 0 },
+          { y: 0, opacity: 1, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 85%' } }
+        );
+      });
+
+      // From-left elements
+      gsap.utils.toArray('.from-left').forEach((el: any) => {
+        gsap.fromTo(el,
+          { x: -60, opacity: 0 },
+          { x: 0, opacity: 1, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 85%' } }
+        );
+      });
+
+      // Line draw
+      gsap.utils.toArray('.line-draw').forEach((el: any) => {
+        gsap.fromTo(el,
+          { scaleX: 0 },
+          { scaleX: 1, duration: 1, transformOrigin: 'left center', ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 85%' } }
+        );
+      });
+
+      // Char stagger (Slide 1 HELLO)
+      const helloContainer = document.querySelector('.hello-container');
+      if (helloContainer) {
+        gsap.fromTo('.char-stagger',
+          { y: '100%' },
+          { y: '0%', duration: 1.5, stagger: 0.05, ease: 'expo.out', scrollTrigger: { trigger: helloContainer, start: 'top 85%' } }
+        );
+      }
+
+      // Word reveal (Slides 2 & 3 Headings)
+      gsap.utils.toArray('.heading-container').forEach((container: any) => {
+        const words = container.querySelectorAll('.word-reveal');
+        gsap.fromTo(words,
+          { y: '110%' },
+          { y: '0%', duration: 1.2, stagger: 0.05, ease: 'expo.out', scrollTrigger: { trigger: container, start: 'top 85%' } }
+        );
+      });
+
+      // Stagger children (Tech pills, Stats)
+      gsap.utils.toArray('.stagger-children').forEach((container: any) => {
+        gsap.fromTo(container.children,
+          { y: 30, opacity: 0 },
+          { y: 0, opacity: 1, duration: 1, stagger: 0.1, ease: 'power3.out', scrollTrigger: { trigger: container, start: 'top 85%' } }
+        );
+      });
+
     }, sectionRef);
 
-    return () => ctx.revert();
+    // Run updatePath every animation frame — compatible with Lenis smooth scroll
+    gsap.ticker.add(updatePath);
+    window.addEventListener('resize', updatePath);
+
+    // Extra timeouts for layout settling after image loads
+    const t1 = setTimeout(updatePath, 100);
+    const t2 = setTimeout(updatePath, 500);
+    const t3 = setTimeout(updatePath, 1200);
+
+    if (mouseImg) {
+      if (mouseImg.complete) updatePath();
+      else mouseImg.addEventListener('load', updatePath);
+    }
+
+    return () => {
+      ctx.revert();
+      gsap.ticker.remove(updatePath);
+      window.removeEventListener('resize', updatePath);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      if (mouseImg) mouseImg.removeEventListener('load', updatePath);
+    };
   }, []);
 
   return (
     <section
       id="about"
       ref={sectionRef}
-      className="relative w-full overflow-hidden bg-black pt-20 pb-10 md:pt-28 md:pb-12"
+      className="relative w-full bg-[#050505] flex flex-col"
     >
-      <div className="absolute left-1/2 top-24 h-64 w-[72vw] -translate-x-1/2 rounded-full bg-[#8B1A1A]/10 blur-[90px]" />
+      {/* ── Wire SVG ─────────────────────────────────────────────────── */}
+      <div className="absolute inset-0 w-full h-full max-w-[1400px] mx-auto z-0 pointer-events-none">
+        <svg
+          className="w-full h-full"
+          viewBox="0 0 1000 4000"
+          preserveAspectRatio="none"
+        >
+          {/* Glow backdrop path */}
+          <path
+            ref={pathRef}
+            className="wire-path"
+            d={wirePath}
+            fill="none"
+            stroke="#FF6B00"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+            pathLength="100"
+            style={{
+              filter: 'drop-shadow(0 0 6px rgba(255, 107, 0, 0.85)) drop-shadow(0 0 15px rgba(255, 107, 0, 0.45))',
+            }}
+          />
+          {/* Core bright path */}
+          <path
+            ref={pathRefCore}
+            className="wire-path"
+            d={wirePath}
+            fill="none"
+            stroke="#FFA559"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+            pathLength="100"
+          />
+        </svg>
+      </div>
 
-      <div className="relative z-10 max-w-[1400px] mx-auto px-6 md:px-12 lg:px-20">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
-          {/* Left card - Profile */}
-          <div className="tilt-card-container">
-            <div
-              ref={leftCardRef}
-              className="tilt-card glass-card p-6 md:p-8 relative opacity-0 overflow-hidden"
-            >
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(217,68,54,0.18),transparent_32%)] pointer-events-none" />
-              <span className="block font-playfair text-lg uppercase tracking-[0.12em] text-muted mb-4">
-                About{' '}
-                <span className="font-cursive text-[1.7em] normal-case tracking-normal text-vermilion">
-                  Me
-                </span>
-              </span>
-              <div
-                ref={imageWrapRef}
-                className="relative overflow-hidden rounded-[18px] bg-gradient-to-b from-[#2a0707] via-[#160809] to-[#080405]"
-              >
-                <div
-                  className="absolute inset-x-8 bottom-0 h-2/3 rounded-full blur-3xl"
-                  style={{ background: 'rgba(139, 26, 26, 0.5)' }}
-                />
-                <img
-                  ref={portraitRef}
-                  src="/assets/hero-portrait.png"
-                  alt="Krishnakanth"
-                  loading="lazy"
-                  decoding="async"
-                  className="relative z-10 w-full max-w-[440px] mx-auto aspect-square object-contain object-bottom"
-                  style={{ filter: 'drop-shadow(0 24px 55px rgba(0,0,0,0.55))' }}
-                />
-              </div>
-            </div>
-          </div>
+      {/* ══════════════════════════════════════════════════════════════
+          SLIDE 1 — HELLO 
+      ══════════════════════════════════════════════════════════════ */}
+      <div className="relative w-full h-screen flex flex-col items-center justify-center z-10 px-6 text-center">
+        {/* Label pill */}
+        <div className="slide-up inline-flex items-center gap-2 rounded-full border border-[#FF6B00]/30 bg-[#FF6B00]/8 px-5 py-2 mb-8">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00] animate-pulse inline-block" />
+          <span className="font-inter text-xs text-[#FF6B00] uppercase tracking-[0.25em] font-semibold">
+            About Me
+          </span>
+        </div>
 
-          {/* Right card - Bio */}
-          <div
-            ref={rightCardRef}
-            className="glass-card p-6 md:p-8 opacity-0 flex flex-col justify-center overflow-hidden relative"
+        {/* HELLO! */}
+        <h2
+          className="hello-container font-playfair font-black text-white leading-none select-none mix-blend-difference"
+          style={{ fontSize: 'clamp(72px, 14vw, 210px)', letterSpacing: '-0.04em' }}
+        >
+          <SplitChars text="HELLO!" />
+        </h2>
+
+        {/* Name */}
+        <div className="slide-up mt-6 mix-blend-difference">
+          <span className="font-inter text-3xl md:text-5xl text-white/55 font-light">I'm </span>
+          <span className="font-inter text-3xl md:text-5xl text-white font-bold relative inline-block">
+            Krishnakanth
+            <svg className="absolute -bottom-3 left-0 w-full h-5 mix-blend-normal" viewBox="0 0 100 12" preserveAspectRatio="none">
+              <path d="M0,9 Q25,3 50,9 Q75,15 100,9" fill="none" stroke="#FF6B00" strokeWidth="3" strokeLinecap="round" className="line-draw" />
+            </svg>
+          </span>
+        </div>
+
+        {/* Role tags */}
+        <div className="stagger-children mt-10 flex flex-wrap gap-3 justify-center">
+          {['Full-Stack Developer', 'BCA Student', 'UI / UX Enthusiast'].map(tag => (
+            <span key={tag} className="font-inter text-sm text-white/40 border border-white/10 rounded-full px-5 py-2">
+              {tag}
+            </span>
+          ))}
+        </div>
+
+        {/* Scroll nudge */}
+        <div className="absolute bottom-10 flex flex-col items-center gap-2 opacity-30 pointer-events-none">
+          <span className="font-inter text-[10px] text-white uppercase tracking-[0.3em]">scroll</span>
+          <div className="w-px h-12 bg-gradient-to-b from-white to-transparent" />
+        </div>
+      </div>
+
+      {/* ══════════════════════════════════════════════════════════════
+          SLIDE 2 — WHO I AM (Split Layout)
+      ══════════════════════════════════════════════════════════════ */}
+      <div className="relative w-full h-screen flex items-center z-10 px-8 md:px-20 max-w-[1400px] mx-auto gap-16">
+        {/* Big number */}
+        <div className="from-left flex-shrink-0 hidden lg:flex flex-col items-start mix-blend-difference">
+          <span
+            className="font-playfair font-black leading-none text-white/[0.05] select-none"
+            style={{ fontSize: 'clamp(100px, 12vw, 200px)' }}
           >
-            <div className="absolute right-[-80px] top-[-80px] h-48 w-48 rounded-full bg-[#D94436]/10 blur-[60px]" />
-            <div ref={contentRef} className="relative z-10">
-            <h3
-              className="about-content-reveal font-playfair font-medium text-white uppercase mb-6"
-              style={{
-                fontSize: 'clamp(28px, 4vw, 48px)',
-                letterSpacing: '0.01em',
-                lineHeight: 1.1,
-              }}
-            >
-              Building Full-Stack Web Experiences
-            </h3>
-            <div className="about-content-reveal space-y-5">
-              <p className="font-inter text-[15px] leading-[1.85] text-cream text-justify">
-                I'm a <span className="text-vermilion">Full-Stack Web Developer</span> and BCA student focused on building clean, responsive, and user-friendly web experiences using React, JavaScript, Python, Flask, and MySQL.
-              </p>
-              <p className="font-inter text-[15px] leading-[1.85] text-cream text-justify">
-                I build <span className="text-white">Full-Stack</span> web platforms that combine responsive frontends, efficient backend APIs, and database-driven workflows, with projects such as <span className="text-vermilion">Agriculture Using AI</span>, <span className="text-vermilion">AI Smart Interview Mock Coach</span>, and <span className="text-vermilion">Dynamic QR Code Generator</span>.
-              </p>
-            </div>
-            <a
-              href="/KRISHNAKANTH_RESUME.pdf"
-              download
-              className="about-content-reveal mt-8 inline-flex w-fit items-center gap-3 rounded-full border border-[#D94436]/40 bg-[#4A0404]/60 px-7 py-3 font-inter text-sm font-semibold uppercase tracking-[0.08em] text-white transition hover:-translate-y-0.5 hover:border-[#F2E8E8]/60 hover:bg-[#8B1A1A]/60 hover:shadow-[0_14px_40px_rgba(217,68,54,0.18)] focus:outline-none focus:ring-2 focus:ring-[#F2E8E8]/40"
-            >
-              Resume
-              <Download size={18} strokeWidth={2} aria-hidden="true" />
-            </a>
-            </div>
+            01
+          </span>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 min-w-0">
+          <h3
+            className="heading-container font-playfair font-bold text-white leading-[1.1] mix-blend-difference"
+            style={{ fontSize: 'clamp(36px, 5.5vw, 85px)' }}
+          >
+            <SplitWords text="I'm a" /> <span className="text-[#FF6B00] italic inline-block overflow-hidden"><span className="inline-block word-reveal">Full-Stack</span></span><br />
+            <SplitWords text="Web Developer" />
+          </h3>
+
+          <p className="slide-up font-inter text-lg md:text-xl text-white/45 mt-7 max-w-[560px] leading-[1.75] mix-blend-difference">
+            A BCA student building clean, responsive web experiences. I turn ideas into
+            production-ready products with modern technologies.
+          </p>
+
+          {/* Tech pills */}
+          <div className="stagger-children mt-9 flex flex-wrap gap-2.5">
+            {['React', 'Node.js', 'TypeScript', 'Tailwind CSS', 'GSAP', 'MongoDB', 'Next.js'].map(tech => (
+              <span key={tech}
+                className="font-inter text-sm font-medium text-white/55 bg-white/[0.04] border border-white/8
+                               rounded-full px-4 py-1.5 hover:border-[#FF6B00]/40 hover:text-[#FF6B00]
+                               transition-all duration-300 cursor-default">
+                {tech}
+              </span>
+            ))}
           </div>
         </div>
       </div>
+
+      {/* ══════════════════════════════════════════════════════════════
+          SLIDE 3 — PASSION (Editorial)
+      ══════════════════════════════════════════════════════════════ */}
+      <div className="relative w-full h-screen flex flex-col justify-center z-10 px-8 md:px-20 max-w-[1300px] mx-auto">
+        {/* Section label */}
+        <div className="from-left flex items-end gap-6 mb-10 mix-blend-difference">
+          <span
+            className="font-playfair font-black leading-none text-white/[0.05] select-none"
+            style={{ fontSize: 'clamp(80px, 10vw, 130px)' }}
+          >
+            02
+          </span>
+          <div className="pb-2">
+            <div className="line-draw w-10 h-[2px] bg-[#FF6B00] mb-3" />
+            <span className="font-inter text-[10px] text-white/35 uppercase tracking-[0.28em]">What Drives Me</span>
+          </div>
+        </div>
+
+        {/* Headline */}
+        <h3
+          className="heading-container font-playfair font-bold text-white leading-[1.1] mix-blend-difference"
+          style={{ fontSize: 'clamp(40px, 6.5vw, 100px)' }}
+        >
+          <SplitWords text="Coding is my" /> <span className="text-[#FF6B00] italic inline-block overflow-hidden"><span className="inline-block word-reveal">passion.</span></span>
+        </h3>
+
+        {/* Divider */}
+        <div className="line-draw w-20 h-[1.5px] bg-[#FF6B00]/50 mt-10 mb-8" />
+
+        <p className="slide-up font-inter text-xl md:text-2xl text-white/45 max-w-[680px] leading-[1.7] mix-blend-difference">
+          My goal is to deliver fresh, innovative solutions — bringing energy, precision, and craft
+          to everything I build.
+        </p>
+
+        {/* Stats */}
+        <div className="stagger-children mt-12 flex gap-10 md:gap-16">
+          {[
+            { num: '2+', label: 'Years Coding' },
+            { num: '10+', label: 'Projects Built' },
+            { num: '∞', label: 'Ideas Brewing' },
+          ].map(stat => (
+            <div key={stat.label}>
+              <div
+                className="font-playfair font-black text-[#FF6B00] leading-none"
+                style={{ fontSize: 'clamp(36px, 5vw, 60px)' }}
+              >
+                {stat.num}
+              </div>
+              <div className="font-inter text-[10px] text-white/35 uppercase tracking-[0.22em] mt-2">
+                {stat.label}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ══════════════════════════════════════════════════════════════
+          SLIDE 4 — CTA & MOUSE 
+      ══════════════════════════════════════════════════════════════ */}
+      <div className="cta-section relative w-full h-screen flex items-center justify-end z-10 px-6 max-w-[1400px] mx-auto">
+
+        {/* ── Mouse image — rotation applied to CONTAINER so the marker
+             div inside inherits the transform, letting getBoundingClientRect()
+             return the exact post-rotation screen position of the cable port ── */}
+        <div
+          className="absolute top-1/2 -translate-y-[45%] left-[-5%] w-[45%] max-w-[750px] z-10"
+          style={{ transform: 'translateY(-45%) rotate(15deg)', top: '50%' }}
+        >
+
+          <img
+            ref={mouseImgRef}
+            src="/image.png"
+            alt="Mouse"
+            className="relative w-full h-auto
+                       drop-shadow-[20px_20px_60px_rgba(0,0,0,0.8)]
+                       pointer-events-none select-none"
+          />
+
+          {/* Cable port marker — positioned at the exact pixel where the
+               cable exits the mouse in the UNROTATED image coordinate space.
+               After the parent rotation, getBoundingClientRect() on this div
+               gives the true rotated screen position with zero trig error. */}
+          <div
+            ref={cablePortRef}
+            className="absolute pointer-events-none"
+            style={{ left: '62%', top: '6%', width: '4px', height: '4px' }}
+          />
+
+          {/* ── Left-button download group ── */}
+          <div
+            className="absolute group z-50"
+            style={{ top: '23%', left: '15%', width: '32%', height: '15%' }}
+          >
+            <button
+              type="button"
+              data-cursor="hover"
+              onClick={() => {
+                const link = document.createElement('a');
+                link.href = '/KRISHNAKANTH_RESUME.pdf';
+                link.download = 'KRISHNAKANTH_RESUME.pdf';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+              }}
+              className="absolute inset-0 cursor-pointer bg-transparent border-0 p-0 z-10"
+            />
+
+            <div className="absolute inset-0 rounded border border-transparent
+                            group-hover:border-[#FF6B00]/50 bg-transparent group-hover:bg-[#FF6B00]/5
+                            transition-all duration-300 pointer-events-none" />
+
+            {/* Arrow + callout */}
+            <div className="absolute top-full left-1/2 -translate-x-1/2 flex flex-col items-center
+                            pointer-events-none opacity-0 scale-95 translate-y-2
+                            group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0
+                            transition-all duration-300 ease-out origin-top">
+              <div className="w-[1.5px] h-8 bg-gradient-to-b from-[#FF6B00] to-[#FF6B00]/50" />
+              <div className="w-0 h-0 border-l-[5px] border-r-[5px] border-t-[7px]
+                              border-l-transparent border-r-transparent border-t-[#FF6B00]/70 -mt-px" />
+              <div className="mt-2 w-[210px] rounded-xl overflow-hidden
+                              bg-gradient-to-br from-[#141414] to-[#0c0c0c]
+                              border border-[#FF6B00]/25
+                              shadow-[0_12px_40px_rgba(255,107,0,0.22),0_0_0_1px_rgba(255,107,0,0.08)]">
+                <div className="px-4 pt-4 pb-3 flex items-center gap-3 border-b border-white/5">
+                  <div className="w-9 h-9 rounded-full bg-[#FF6B00] flex-shrink-0
+                                  flex items-center justify-center
+                                  shadow-[0_0_18px_rgba(255,107,0,0.65)]">
+                    <Download size={15} className="text-white" strokeWidth={2.5} />
+                  </div>
+                  <div>
+                    <p className="text-white font-inter font-bold text-[13px] leading-tight">My Resume</p>
+                    <p className="text-[#FF6B00] font-inter text-[9px] uppercase tracking-[0.18em] mt-0.5">
+                      PDF · Free Download
+                    </p>
+                  </div>
+                </div>
+                <div className="px-4 py-3">
+                  <p className="text-white/50 font-inter text-[11px] leading-[1.6]">
+                    Skills, projects &amp; experience — packed into one clean document.
+                  </p>
+                  <div className="mt-3 flex items-center gap-1.5 text-[#FF6B00] font-inter text-[9px] font-bold uppercase tracking-[0.15em]">
+                    <span>←</span><span>Click left button to grab it</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Text (right side) ── */}
+        <div className="slide-up relative z-20 w-[50%] flex flex-col items-start pl-10 mix-blend-difference">
+          <h2
+            className="font-playfair font-black text-white leading-none tracking-tight"
+            style={{ fontSize: 'clamp(48px, 6.5vw, 110px)' }}
+          >
+            Still with me?
+          </h2>
+
+          <p className="font-inter text-xl md:text-3xl text-white/60 mt-6 font-light">
+            <span className="text-[#FF6B00] font-semibold">Only one scroll</span> away from stunning work.
+          </p>
+
+          <a
+            href="/KRISHNAKANTH_RESUME.pdf"
+            download
+            data-cursor="hover"
+            className="mt-12 inline-flex items-center gap-4 rounded-full border-2 border-[#FF6B00]/40
+                       bg-black/60 backdrop-blur-md px-10 py-5 font-inter text-xl font-bold
+                       uppercase tracking-[0.15em] text-white transition-all duration-500
+                       hover:bg-[#FF6B00] hover:border-[#FF6B00] hover:scale-105
+                       hover:shadow-[0_0_60px_rgba(255,107,0,0.4)]"
+          >
+            Get Resume
+            <Download size={22} strokeWidth={2.5} />
+          </a>
+        </div>
+      </div>
+
     </section>
   );
 };

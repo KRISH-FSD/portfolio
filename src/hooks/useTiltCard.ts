@@ -27,6 +27,9 @@ export function useTiltCard<T extends HTMLElement>(options: TiltCardOptions = {}
     if (container) {
       container.style.perspective = `${options.perspective || 1000}px`;
     }
+    
+    // Enable 3D transforms for children
+    card.style.transformStyle = 'preserve-3d';
 
     // Create shine element
     const shine = document.createElement('div');
@@ -52,18 +55,18 @@ export function useTiltCard<T extends HTMLElement>(options: TiltCardOptions = {}
         rotateX,
         rotateY,
         duration: transitionDuration,
-        ease: 'power2.out',
+        ease: 'power3.out',
       });
 
-      shine.style.background = `radial-gradient(circle at ${glowX}% ${glowY}%, ${glowColor} 0%, rgba(255,255,255,0) 70%)`;
+      shine.style.background = `radial-gradient(circle at ${glowX}% ${glowY}%, ${glowColor} 0%, rgba(255,255,255,0) 80%)`;
     };
 
     const handleMouseLeave = () => {
       gsap.to(card, {
         rotateX: 0,
         rotateY: 0,
-        duration: transitionDuration,
-        ease: 'power2.out',
+        duration: transitionDuration * 1.5,
+        ease: 'power3.out',
       });
     };
 

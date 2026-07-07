@@ -5,6 +5,7 @@ import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import LazySection from '@/components/LazySection';
 import HeroSection from '@/sections/HeroSection';
+import CustomCursor from '@/components/CustomCursor';
 
 const AboutSection = lazy(() => import('@/sections/AboutSection'));
 const SkillsSection = lazy(() => import('@/sections/SkillsSection'));
@@ -19,6 +20,7 @@ const App: React.FC = () => {
 
   return (
     <div className="relative">
+      <CustomCursor />
       <Navigation lenisRef={lenisRef} />
       <main>
         <HeroSection />
