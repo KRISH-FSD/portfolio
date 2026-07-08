@@ -22,6 +22,7 @@ export function useLenis() {
     });
 
     lenisRef.current = lenis;
+    (window as any).lenis = lenis;
 
     // Keep GSAP ScrollTrigger in sync with Lenis scroll position
     lenis.on('scroll', ScrollTrigger.update);
@@ -42,6 +43,7 @@ export function useLenis() {
       lenis.off('scroll', ScrollTrigger.update);
       lenis.destroy();
       lenisRef.current = null;
+      (window as any).lenis = undefined;
     };
   }, []);
 

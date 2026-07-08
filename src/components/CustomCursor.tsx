@@ -28,7 +28,7 @@ const CustomCursor: React.FC = () => {
 
     // Magnetic effect on links and buttons
     const handleMouseEnter = () => {
-      gsap.to(cursor, { scale: 2.5, backgroundColor: 'rgba(217, 68, 54, 0.2)', borderColor: 'rgba(217, 68, 54, 0)', duration: 0.3 });
+      gsap.to(cursor, { scale: 1.5, backgroundColor: 'transparent', borderColor: 'rgba(255, 255, 255, 0.8)', duration: 0.3 });
       gsap.to(cursorDot, { scale: 0, opacity: 0, duration: 0.2 });
     };
 
@@ -70,11 +70,13 @@ const CustomCursor: React.FC = () => {
     <>
       <div 
         ref={cursorRef} 
-        className="fixed top-0 left-0 w-8 h-8 border border-vermilion/50 rounded-full pointer-events-none z-[9999] mix-blend-difference transform -translate-x-1/2 -translate-y-1/2"
+        className="fixed top-0 left-0 w-8 h-8 border border-vermilion/50 rounded-full pointer-events-none mix-blend-difference transform -translate-x-1/2 -translate-y-1/2"
+        style={{ zIndex: 10002 }}
       />
       <div 
         ref={cursorDotRef} 
-        className="fixed top-0 left-0 w-1.5 h-1.5 bg-vermilion rounded-full pointer-events-none z-[9999] transform -translate-x-1/2 -translate-y-1/2"
+        className="fixed top-0 left-0 w-1.5 h-1.5 bg-vermilion rounded-full pointer-events-none transform -translate-x-1/2 -translate-y-1/2"
+        style={{ zIndex: 10002 }}
       />
       <style>{`
         /* Hide default cursor globally on non-touch devices */

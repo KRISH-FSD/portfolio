@@ -101,6 +101,29 @@
     }
   }
 
+  /* ── Infinite Marquee Animations ── */
+  @keyframes marquee-scroll {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(calc(-50% - 1rem));
+    }
+  }
+
+  .animate-marquee {
+    animation: marquee-scroll 50s linear infinite;
+  }
+
+  .animate-marquee-reverse {
+    animation: marquee-scroll 60s linear infinite reverse;
+  }
+
+  .marquee-container:hover .animate-marquee,
+  .marquee-container:hover .animate-marquee-reverse {
+    animation-play-state: paused;
+  }
+
   .glass-card {
     background: rgba(74, 4, 4, 0.6);
     border: 1px solid rgba(217, 68, 54, 0.15);
@@ -249,28 +272,52 @@
     transition: border-color 0.35s ease, box-shadow 0.35s ease;
   }
 
-  .portfolio-card::before {
-    content: "";
+  .portfolio-card:hover {
+    border-color: rgba(242, 232, 232, 0.1);
+    box-shadow:
+      0 34px 95px rgba(0, 0, 0, 0.5),
+      0 0 60px rgba(217, 68, 54, 0.2); /* Enhanced glow on hover */
+  }
+
+  /* ── Modern Animated Running Border (2 lines) ── */
+  @property --border-angle {
+    syntax: '<angle>';
+    initial-value: 0turn;
+    inherits: false;
+  }
+
+  @keyframes border-spin {
+    to {
+      --border-angle: 1turn;
+    }
+  }
+
+  .portfolio-card-border {
     position: absolute;
     inset: 0;
-    z-index: 3;
+    z-index: 50;
     pointer-events: none;
-    background: linear-gradient(120deg, transparent 0%, rgba(255, 255, 255, 0.12) 42%, transparent 58%);
+    border-radius: inherit;
+    padding: 1.5px; /* Thickness of the running border */
+    background: conic-gradient(
+      from var(--border-angle),
+      transparent 15%,
+      var(--card-color, rgba(217, 68, 54, 0.8)) 22%,
+      rgba(255, 255, 255, 1) 25%,
+      var(--card-color, rgba(217, 68, 54, 0.8)) 28%,
+      transparent 35%,
+      transparent 65%,
+      var(--card-color, rgba(217, 68, 54, 0.8)) 72%,
+      rgba(255, 255, 255, 1) 75%,
+      var(--card-color, rgba(217, 68, 54, 0.8)) 78%,
+      transparent 85%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
     opacity: 0;
-    transform: translateX(-35%);
-    transition: opacity 0.35s ease, transform 0.7s ease;
-  }
-
-  .portfolio-card:hover {
-    border-color: rgba(242, 232, 232, 0.26);
-    box-shadow:
-      0 34px 95px rgba(0, 0, 0, 0.38),
-      0 0 44px rgba(217, 68, 54, 0.12);
-  }
-
-  .portfolio-card:hover::before {
-    opacity: 1;
-    transform: translateX(35%);
+    transition: opacity 0.5s ease;
+    animation: border-spin 4s linear infinite;
   }
 
   .portfolio-feature-card-large {
@@ -961,5 +1008,67 @@
       justify-content: center;
       width: auto;
     }
+  }
+
+
+  /* ── Project Modal ─────────────────────────────────────── */
+  /* Scrollbar styling inside the modal */
+  .project-modal-scroll::-webkit-scrollbar {
+    width: 4px;
+  }
+  .project-modal-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .project-modal-scroll::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+  }
+  .project-modal-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(255,255,255,0.22);
+  }
+
+  /* Gallery image hover zoom is handled inline, but keep aspect ratios crisp */
+  .modal-gallery-item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Stagger challenge cards on entry */
+  @keyframes modalCardIn {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .modal-challenge-card {
+    animation: modalCardIn 0.55s cubic-bezier(0.22,1,0.36,1) both;
+  }
+
+  .modal-challenge-card:nth-child(2) {
+    animation-delay: 0.1s;
+  }
+
+  /* ── Portfolio Side-Card Glitch Effect ── */
+  .glitch-noise {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 100px 100px;
+    animation: noise-shift 0.2s infinite steps(2);
+  }
+
+  @keyframes noise-shift {
+    0% { background-position: 0 0; }
+    100% { background-position: 100px 100px; }
+  }
+
+  .trigger-glitch {
+    filter: contrast(1.5) hue-rotate(90deg) saturate(2) invert(0.1) !important;
   }
 }

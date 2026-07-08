@@ -53,91 +53,85 @@ const Navigation: React.FC<NavigationProps> = ({ lenisRef }) => {
   return (
     <>
       <nav
-        className={`fixed left-0 right-0 top-0 z-[80] w-full max-w-full px-5 pt-[max(1rem,env(safe-area-inset-top))] transition-all duration-500 md:px-8 ${
-          scrolled
-            ? 'pb-4 bg-[#0E0A0B]/90'
-            : 'pb-6 bg-transparent'
+        className={`fixed left-0 right-0 top-0 z-[80] w-full flex items-center justify-between transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none ${
+          scrolled ? 'px-6 py-4' : 'px-8 py-8 md:px-12 md:py-10'
         }`}
       >
-        <div
-          className="mx-auto flex w-full max-w-[1400px] items-center justify-between"
+        {/* Brand */}
+        <a
+          href="#"
+          onClick={(e) => handleNavClick(e, '#hero')}
+          className="pointer-events-auto group font-playfair text-xl md:text-2xl font-bold uppercase tracking-[0.15em] text-white transition-transform duration-500 hover:scale-105"
+          aria-label="Go to hero section"
         >
-          {/* Brand */}
-          <a
-            href="#"
-            onClick={(e) => handleNavClick(e, '#hero')}
-            className="group font-playfair text-base font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:text-vermilion"
-            aria-label="Go to hero section"
-          >
-            Krish
-          </a>
+          Krish<span className="text-[#D94436]">.</span>
+        </a>
 
-          {/* Desktop Nav */}
-          <div className="hidden items-center gap-9 md:flex">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.target}
-                onClick={(e) => handleNavClick(e, link.target)}
-                className={`relative py-2 font-playfair text-sm font-medium uppercase tracking-[0.1em] transition-colors duration-300 ${
-                  activeTarget === link.target
-                    ? 'text-white'
-                    : 'text-white/62 hover:text-white'
-                }`}
-              >
-                {link.label}
-                <span
-                  className={`absolute -bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-vermilion transition-all duration-300 ${
-                    activeTarget === link.target
-                      ? 'opacity-100 scale-100'
-                      : 'opacity-0 scale-0'
-                  }`}
-                />
-              </a>
-            ))}
-          </div>
-
-          {/* Mobile Hamburger */}
-          <button
-            className="relative z-[90] flex h-11 w-11 shrink-0 items-center justify-center text-white transition hover:text-vermilion md:hidden"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={mobileOpen}
-          >
-            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
+        {/* Desktop Nav - Floating Glass Pill */}
+        <div 
+          className={`absolute left-1/2 -translate-x-1/2 pointer-events-auto hidden md:flex items-center gap-1 p-1.5 rounded-full transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            scrolled 
+              ? 'bg-[#0E0A0B]/60 backdrop-blur-xl border border-white/10 shadow-[0_20px_40px_rgba(0,0,0,0.4)] scale-100' 
+              : 'bg-transparent border border-transparent scale-105 translate-y-1'
+          }`}
+        >
+          {navLinks.map((link) => (
+            <a
+              key={link.label}
+              href={link.target}
+              onClick={(e) => handleNavClick(e, link.target)}
+              className={`relative px-6 py-2.5 rounded-full font-inter text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                activeTarget === link.target
+                  ? 'text-black bg-white shadow-lg'
+                  : 'text-white/50 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              {link.label}
+            </a>
+          ))}
         </div>
+
+        {/* Right side spacer for flex balance (optional, or just absolute center is enough) */}
+        {/* Since brand is on the left and pill is absolute center, we don't strictly need a right spacer, but we can put the mobile hamburger here */}
+        
+        {/* Mobile Hamburger */}
+        <button
+          className="pointer-events-auto relative z-[90] flex h-12 w-12 shrink-0 items-center justify-center rounded-full border transition-all duration-500 md:hidden bg-[#0E0A0B]/60 backdrop-blur-xl border-white/10 text-white hover:bg-white/10"
+          onClick={() => setMobileOpen(!mobileOpen)}
+          aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={mobileOpen}
+        >
+          {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
       </nav>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Fullscreen Menu */}
       <div
-        className={`fixed inset-0 z-[70] flex max-w-full flex-col justify-end overflow-x-hidden bg-[#0E0A0B] px-4 pb-4 pt-24 transition-all duration-500 md:hidden ${
-          mobileOpen
-            ? 'opacity-100 pointer-events-auto'
-            : 'opacity-0 pointer-events-none'
+        className={`fixed inset-0 z-[70] flex flex-col justify-center bg-[#0E0A0B]/95 backdrop-blur-2xl px-8 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] md:hidden ${
+          mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       >
-        <div className="border-t border-[#D94436]/18 py-4">
+        <div className="flex flex-col gap-6">
           {[{ label: 'Home', target: '#hero' }, ...navLinks].map((link, i) => (
             <a
               key={link.label}
               href={link.target}
               onClick={(e) => handleNavClick(e, link.target)}
-              className={`flex items-center justify-between py-4 font-playfair text-3xl font-medium uppercase tracking-[0.08em] transition-all ${
+              className={`group flex items-end gap-4 font-playfair text-4xl sm:text-5xl font-medium uppercase tracking-[0.05em] transition-all duration-500 ${
                 activeTarget === link.target
                   ? 'text-white'
-                  : 'text-white/50 hover:text-white'
+                  : 'text-white/40 hover:text-white'
               }`}
               style={{
-                transitionDelay: mobileOpen ? `${i * 0.07}s` : '0s',
-                transform: mobileOpen ? 'translateY(0)' : 'translateY(18px)',
+                transitionDelay: mobileOpen ? `${i * 0.06}s` : '0s',
+                transform: mobileOpen ? 'translateY(0)' : 'translateY(40px)',
                 opacity: mobileOpen ? 1 : 0,
               }}
             >
-              {link.label}
-              <span className="font-inter text-xs text-vermilion opacity-80">
+              <span className="font-inter text-xs font-bold tracking-[0.2em] text-[#D94436] mb-2 opacity-60 group-hover:opacity-100 transition-opacity">
                 0{i + 1}
               </span>
+              {link.label}
             </a>
           ))}
         </div>

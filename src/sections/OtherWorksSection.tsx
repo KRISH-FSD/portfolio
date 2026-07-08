@@ -5,75 +5,102 @@ import HeadingReveal from '@/components/HeadingReveal';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const otherWorks = [
-  { src: '/assets/mobile-1.jpg', alt: 'Finance mobile app UI concept' },
-  { src: '/assets/mobile-3.jpg', alt: 'Music streaming mobile app UI concept' },
+const services = [
+  "FRONTEND ARCHITECTURE", "UX/UI DESIGN", "CREATIVE CODING", 
+  "WEBGL & 3D", "PERFORMANCE OPTIMIZATION", "INTERACTIVE PROTOTYPING"
+];
+
+const technologies = [
+  "REACT", "NEXT.JS", "GSAP", "THREE.JS", 
+  "TAILWIND CSS", "TYPESCRIPT", "NODE.JS", "FRAMER MOTION"
 ];
 
 const OtherWorksSection: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
-  const worksRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
-      if (worksRef.current) {
-        const items = worksRef.current.querySelectorAll('.other-work-item');
-        gsap.fromTo(
-          items,
-          { y: 44, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.8,
-            stagger: 0.15,
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: worksRef.current,
-              start: 'top 75%',
-              toggleActions: 'play none none none',
-            },
+      // ── Velocity Skew Effect ──
+      // Makes the text physically lean/skew based on how fast the user scrolls
+      const skewClamp = gsap.utils.clamp(-8, 8);
+      const proxy = { skew: 0 };
+      const skewSetter = gsap.quickSetter('.marquee-text', 'skewX', 'deg');
+
+      ScrollTrigger.create({
+        trigger: sectionRef.current,
+        start: 'top bottom',
+        end: 'bottom top',
+        onUpdate: (self) => {
+          const vel = skewClamp(self.getVelocity() / -250);
+          if (Math.abs(vel) > Math.abs(proxy.skew)) {
+            proxy.skew = vel;
+            gsap.to(proxy, {
+              skew: 0,
+              duration: 0.8,
+              ease: 'power3.out',
+              overwrite: true,
+              onUpdate: () => skewSetter(proxy.skew),
+            });
           }
-        );
-      }
+        },
+      });
     }, sectionRef);
 
     return () => ctx.revert();
   }, []);
 
+  const renderTextMarquee = (items: string[], isOutline: boolean = false) => {
+    const doubledItems = [...items, ...items, ...items]; // Tripled to ensure it fills massive screens
+    return doubledItems.map((item, idx) => (
+      <div key={idx} className="flex items-center gap-8 md:gap-16 flex-shrink-0">
+        <span 
+          className={`marquee-text font-playfair uppercase text-5xl md:text-7xl lg:text-8xl tracking-wider transition-colors duration-500 hover:text-[#D94436] cursor-default ${
+            isOutline ? 'text-transparent' : 'text-white/90'
+          }`}
+          style={isOutline ? { WebkitTextStroke: '2px rgba(255,255,255,0.4)' } : {}}
+        >
+          {item}
+        </span>
+        <span className="marquee-text text-[#D94436] text-4xl md:text-6xl">✦</span>
+      </div>
+    ));
+  };
+
   return (
     <section
-      id="other-works"
+      id="capabilities"
       ref={sectionRef}
-      className="relative w-full bg-black py-20 md:py-32"
+      className="relative w-full bg-[#080808] py-24 md:py-32 overflow-hidden"
     >
-      <div className="max-w-[1400px] mx-auto px-6 md:px-12 lg:px-20">
-        <div className="mb-12 md:mb-16">
-          <h2
-            className="font-playfair uppercase text-white mb-2"
-            style={{
-              fontSize: 'clamp(48px, 8vw, 120px)',
-              letterSpacing: '0.02em',
-              lineHeight: 1.0,
-            }}
-          >
-            <HeadingReveal text="Other Works" cursiveLastWord />
-          </h2>
-          <span className="font-inter text-xs uppercase tracking-[0.12em] text-muted">
-            Mobile UI explorations, branding studies, and visual experiments
-          </span>
+      <div className="max-w-[1400px] mx-auto px-6 md:px-12 lg:px-20 mb-16 md:mb-24 relative z-10">
+        <h2
+          className="font-playfair uppercase text-white mb-4"
+          style={{
+            fontSize: 'clamp(48px, 8vw, 120px)',
+            letterSpacing: '0.02em',
+            lineHeight: 1.0,
+          }}
+        >
+          <HeadingReveal text="Capabilities" cursiveLastWord />
+        </h2>
+        <span className="font-inter text-xs md:text-sm uppercase tracking-[0.2em] text-white/40">
+          The skills, technologies, and services I bring to the table
+        </span>
+      </div>
+
+      {/* ── Marquee Container ── */}
+      <div className="relative w-full flex flex-col gap-12 md:gap-16 marquee-container perspective-[1000px] py-10">
+        {/* Ambient background glow behind the marquees */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-[200%] bg-gradient-to-b from-[#D94436]/0 via-[#D94436]/5 to-[#D94436]/0 blur-[80px] pointer-events-none" />
+
+        {/* Row 1: Services (Moves Left, Solid Text) */}
+        <div className="flex flex-row gap-8 md:gap-16 w-max animate-marquee will-change-transform">
+          {renderTextMarquee(services, false)}
         </div>
 
-        <div ref={worksRef} className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
-          {otherWorks.map((work) => (
-            <div
-              key={work.src}
-              className="other-work-item mobile-card opacity-0"
-            >
-              <div className="aspect-[2/3] h-full">
-                <img src={work.src} alt={work.alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-              </div>
-            </div>
-          ))}
+        {/* Row 2: Technologies (Moves Right, Outline Text) */}
+        <div className="flex flex-row gap-8 md:gap-16 w-max animate-marquee-reverse will-change-transform" style={{ marginLeft: '-25%' }}>
+          {renderTextMarquee(technologies, true)}
         </div>
       </div>
     </section>
