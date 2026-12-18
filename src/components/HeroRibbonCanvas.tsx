@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 
 const vertexShader = `
@@ -23,11 +22,6 @@ const fragmentShader = `
   varying vec2 vUv;
   #define PI 3.141592653
 
-  vec3 hash3(vec2 p) {
-    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-    p3 += dot(p3, p3.yzx + 33.33);
-    return fract((p3.x + p3.y) * p3.z);
-  }
 
   float hash(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -92,7 +86,7 @@ function RibbonMesh() {
       rotation={[0, 0, -Math.PI / 4]}
       position={[0, -4, 0]}
     >
-      <planeGeometry args={[15, 50, 100, 100]} />
+      <planeGeometry args={[15, 50, 48, 48]} />
       <shaderMaterial
         ref={materialRef}
         vertexShader={vertexShader}
@@ -131,24 +125,18 @@ const HeroRibbonCanvas: React.FC = () => {
         inset: 0,
         zIndex: 0,
         pointerEvents: 'none',
+        /* CSS glow replaces the expensive Bloom post-processing pass */
+        filter: 'blur(0px) brightness(1.15)',
       }}
     >
       <Canvas
         camera={{ position: [0, -8, 5], fov: 75 }}
-        gl={{ antialias: false, alpha: true, powerPreference: 'low-power' }}
+        gl={{ antialias: false, alpha: true, powerPreference: 'high-performance' }}
         frameloop={isVisible ? 'always' : 'never'}
-        dpr={[1, 1.5]}
+        dpr={1}
         style={{ background: 'transparent' }}
       >
         <RibbonMesh />
-        <EffectComposer>
-          <Bloom
-            intensity={0.9}
-            luminanceThreshold={0}
-            luminanceSmoothing={0}
-            mipmapBlur
-          />
-        </EffectComposer>
       </Canvas>
     </div>
   );

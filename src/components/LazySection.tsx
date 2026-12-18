@@ -11,6 +11,7 @@ const LazySection: React.FC<LazySectionProps> = ({
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [shouldRender, setShouldRender] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
@@ -20,10 +21,12 @@ const LazySection: React.FC<LazySectionProps> = ({
       ([entry]) => {
         if (entry.isIntersecting) {
           setShouldRender(true);
+          // Trigger smooth fade-in transform
+          requestAnimationFrame(() => setIsVisible(true));
           observer.disconnect();
         }
       },
-      { rootMargin: '900px 0px' }
+      { rootMargin: '250px 0px' }
     );
 
     observer.observe(el);
@@ -34,8 +37,12 @@ const LazySection: React.FC<LazySectionProps> = ({
   return (
     <div
       ref={ref}
-      className="lazy-section-shell"
-      style={{ minHeight: shouldRender ? undefined : minHeight }}
+      className="lazy-section-shell transition-all duration-700 ease-out"
+      style={{
+        minHeight: shouldRender ? undefined : minHeight,
+        opacity: isVisible ? 1 : 0.2,
+        transform: isVisible ? 'translateY(0)' : 'translateY(24px)',
+      }}
     >
       {shouldRender ? <Suspense fallback={null}>{children}</Suspense> : null}
     </div>

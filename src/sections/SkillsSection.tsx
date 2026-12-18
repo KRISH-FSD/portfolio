@@ -218,15 +218,15 @@ const SkillsSection: React.FC = () => {
           </div>
           <div className="skills-copy">
             <p>
-              Languages, frontend tools, Flask backend development, MySQL,
-              REST APIs, JSON handling, and AI tools from my resume.
+              Python, SQL, Scikit-learn, PyTorch, TensorFlow, OpenCV, YOLO,
+              LightGBM, FastAPI, Docker, MLflow, and Local LLMs (Llama, Qwen).
             </p>
             <div className="skills-pills" aria-label="Skill categories">
-              <span>Languages</span>
-              <span>Frontend</span>
-              <span>Backend</span>
-              <span>Database</span>
-              <span>AI Workflow</span>
+              <span>ML &amp; Data Science</span>
+              <span>Deep Learning &amp; CV</span>
+              <span>Python &amp; SQL</span>
+              <span>LLMs &amp; Agents</span>
+              <span>Deployment</span>
             </div>
           </div>
         </div>
@@ -280,6 +280,42 @@ const SkillsSection: React.FC = () => {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+        <div className="skill-lane mt-8">
+          <div className="skill-lane-heading">
+            <span className="skill-lane-index">03</span>
+            <h3>ML, Deep Learning &amp; MLOps</h3>
+          </div>
+          <div className="flex flex-wrap gap-2.5 pt-2">
+            {[
+              'Scikit-learn',
+              'PyTorch',
+              'TensorFlow',
+              'Keras',
+              'Pandas & NumPy',
+              'SciPy',
+              'LightGBM',
+              'XGBoost',
+              'CatBoost',
+              'OpenCV',
+              'Ultralytics (YOLO)',
+              'MediaPipe',
+              'spaCy & Whisper',
+              'OCR',
+              'MLflow',
+              'FastAPI',
+              'Docker',
+              'Hugging Face Spaces',
+              'Local LLMs (Llama / Qwen)',
+            ].map((item) => (
+              <span
+                key={item}
+                className="rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 font-inter text-xs tracking-wide text-white/75 transition-colors hover:border-[#FF6B00]/50 hover:text-white"
+              >
+                {item}
+              </span>
+            ))}
           </div>
         </div>
       </div>

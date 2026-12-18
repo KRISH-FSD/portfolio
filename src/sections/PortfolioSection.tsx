@@ -302,7 +302,7 @@ const PortfolioSection: React.FC = () => {
 
                   {/* Description */}
                   <p className="text-sm md:text-base text-white/50 leading-relaxed font-light">
-                    A collection of high-performance web applications, immersive interfaces, and AI-driven platforms built with modern technologies.
+                    End-to-end machine learning pipelines, autonomous LLM agents, NLP &amp; computer vision platforms, and full-stack AI systems from my resume.
                   </p>
                 </div>
               </div>

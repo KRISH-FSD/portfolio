@@ -27,8 +27,6 @@ export function useTiltCard<T extends HTMLElement>(options: TiltCardOptions = {}
     if (container) {
       container.style.perspective = `${options.perspective || 1000}px`;
     }
-    
-    // Enable 3D transforms for children
     card.style.transformStyle = 'preserve-3d';
 
     // Create shine element
@@ -36,49 +34,40 @@ export function useTiltCard<T extends HTMLElement>(options: TiltCardOptions = {}
     shine.className = 'shine';
     card.appendChild(shine);
 
+    /* quickTo reuses a single tween — no GC churn on every mousemove */
+    const setRotX = gsap.quickTo(card, 'rotateX', { duration: transitionDuration, ease: 'power3.out' });
+    const setRotY = gsap.quickTo(card, 'rotateY', { duration: transitionDuration, ease: 'power3.out' });
+
+    let lastTick = 0;
     const handleMouseMove = (e: MouseEvent) => {
-      if (e.currentTarget !== card) return;
+      const now = performance.now();
+      if (now - lastTick < 16) return; // cap at 60fps
+      lastTick = now;
+
       const rect = card.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width;
       const y = (e.clientY - rect.top) / rect.height;
+      const nx = (x - 0.5) * 2;
+      const ny = (y - 0.5) * 2;
 
-      const normalizedX = (x - 0.5) * 2;
-      const normalizedY = (y - 0.5) * 2;
+      setRotX(maxRotationX * ny);
+      setRotY(-(maxRotationY * nx));
 
-      const rotateX = maxRotationX * normalizedY;
-      const rotateY = -(maxRotationY * normalizedX);
-
-      const glowX = 50 + normalizedX * 50;
-      const glowY = 50 + normalizedY * 50;
-
-      gsap.to(card, {
-        rotateX,
-        rotateY,
-        duration: transitionDuration,
-        ease: 'power3.out',
-      });
-
-      shine.style.background = `radial-gradient(circle at ${glowX}% ${glowY}%, ${glowColor} 0%, rgba(255,255,255,0) 80%)`;
+      shine.style.background = `radial-gradient(circle at ${50 + nx * 50}% ${50 + ny * 50}%, ${glowColor} 0%, transparent 80%)`;
     };
 
     const handleMouseLeave = () => {
-      gsap.to(card, {
-        rotateX: 0,
-        rotateY: 0,
-        duration: transitionDuration * 1.5,
-        ease: 'power3.out',
-      });
+      setRotX(0);
+      setRotY(0);
     };
 
-    card.addEventListener('mousemove', handleMouseMove);
+    card.addEventListener('mousemove', handleMouseMove, { passive: true });
     card.addEventListener('mouseleave', handleMouseLeave);
 
     return () => {
       card.removeEventListener('mousemove', handleMouseMove);
       card.removeEventListener('mouseleave', handleMouseLeave);
-      if (shine.parentNode) {
-        shine.parentNode.removeChild(shine);
-      }
+      if (shine.parentNode) shine.parentNode.removeChild(shine);
     };
   }, []);
 

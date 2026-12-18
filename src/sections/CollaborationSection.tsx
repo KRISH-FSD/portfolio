@@ -74,8 +74,11 @@ const CollaborationSection: React.FC = () => {
             </h2>
 
             <p className="font-inter text-lg text-brown leading-[1.7] max-w-[520px] mb-6">
-              Open to AI, data-oriented, internship, and web development opportunities.
-              I enjoy building practical Flask, MySQL, and responsive frontend projects.
+              Aspiring Data Scientist &amp; AI/ML Engineer open to ML engineering, data science,
+              and AI-driven full-stack internships or roles. Reach out at{' '}
+              <a href="tel:+919003657036" className="underline decoration-brown/40 hover:decoration-brown">
+                +91 90036 57036
+              </a>.
             </p>
 
             <a

@@ -6,13 +6,13 @@ import HeadingReveal from '@/components/HeadingReveal';
 gsap.registerPlugin(ScrollTrigger);
 
 const services = [
-  "FRONTEND ARCHITECTURE", "UX/UI DESIGN", "CREATIVE CODING", 
-  "WEBGL & 3D", "PERFORMANCE OPTIMIZATION", "INTERACTIVE PROTOTYPING"
+  "MACHINE LEARNING PIPELINES", "DEEP LEARNING & COMPUTER VISION", "LLM & AGENT SYSTEMS",
+  "FEATURE ENGINEERING & EDA", "MODEL CALIBRATION & TUNING", "FASTAPI & DOCKER DEPLOYMENT"
 ];
 
 const technologies = [
-  "REACT", "NEXT.JS", "GSAP", "THREE.JS", 
-  "TAILWIND CSS", "TYPESCRIPT", "NODE.JS", "FRAMER MOTION"
+  "PYTORCH", "TENSORFLOW", "SCIKIT-LEARN", "LIGHTGBM",
+  "OPENCV & YOLO", "PANDAS & NUMPY", "MLFLOW", "LOCAL LLMS"
 ];
 
 const OtherWorksSection: React.FC = () => {
@@ -84,7 +84,7 @@ const OtherWorksSection: React.FC = () => {
           <HeadingReveal text="Capabilities" cursiveLastWord />
         </h2>
         <span className="font-inter text-xs md:text-sm uppercase tracking-[0.2em] text-white/40">
-          The skills, technologies, and services I bring to the table
+          AI, Machine Learning, and Data Science capabilities from my resume
         </span>
       </div>
 

@@ -43,7 +43,7 @@ const Footer: React.FC = () => {
               Krishnakanth
             </h2>
             <p className="mt-4 max-w-[520px] font-inter text-sm leading-[1.7] text-cream/58">
-              Open to freelance work, internships, and creative web projects with clean interfaces and smooth interactions.
+              Aspiring Data Scientist &amp; AI/ML Engineer building predictive ML pipelines, computer vision systems, and LLM-powered applications.
             </p>
           </div>
 
@@ -66,7 +66,7 @@ const Footer: React.FC = () => {
 
         <div className="flex flex-col gap-3 px-1 md:flex-row md:items-center md:justify-between">
           <p className="font-inter text-xs uppercase tracking-[0.14em] text-cream/42">
-            UI/UX & Web Designer
+            AI / ML Engineer &amp; Aspiring Data Scientist
           </p>
           <p className="font-inter text-xs text-cream/55 md:text-right">
             &copy; 2026 Krishnakanth. All rights reserved.

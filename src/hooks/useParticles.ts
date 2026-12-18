@@ -27,8 +27,9 @@ export function useParticles(canvasRef: React.RefObject<HTMLCanvasElement | null
     let observer: IntersectionObserver | null = null;
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const PARTICLE_COUNT = reduceMotion ? 12 : 20;
-    const CONNECTION_DISTANCE = 92;
+    const PARTICLE_COUNT = reduceMotion ? 8 : 16;
+    const CONNECTION_DISTANCE = 90;
+    const CONNECTION_DIST_SQ  = CONNECTION_DISTANCE * CONNECTION_DISTANCE;
     const MAX_CONNECTIONS = 2;
     const FRAME_INTERVAL = 1000 / 30;
 
@@ -94,26 +95,27 @@ export function useParticles(canvasRef: React.RefObject<HTMLCanvasElement | null
         ctx.fill();
       });
 
-      // Draw connections
+      // Draw connections — single batched path per frame
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
       for (let i = 0; i < particles.length; i++) {
         let connections = 0;
+        const pi = particles[i];
         for (let j = i + 1; j < particles.length; j++) {
-          const dx = particles[i].x - particles[j].x;
-          const dy = particles[i].y - particles[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-
-          if (dist < CONNECTION_DISTANCE) {
-            if (connections >= MAX_CONNECTIONS) break;
+          if (connections >= MAX_CONNECTIONS) break;
+          const pj = particles[j];
+          const dx = pi.x - pj.x;
+          const dy = pi.y - pj.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < CONNECTION_DIST_SQ) {
             connections++;
-
-            ctx.beginPath();
-            ctx.moveTo(particles[i].x, particles[i].y);
-            ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.strokeStyle = `rgba(217, 68, 54, ${0.08 * (1 - dist / CONNECTION_DISTANCE)})`;
-            ctx.stroke();
+            ctx.moveTo(pi.x, pi.y);
+            ctx.lineTo(pj.x, pj.y);
           }
         }
       }
+      ctx.strokeStyle = 'rgba(217,68,54,0.09)';
+      ctx.stroke();
     };
 
     draw();

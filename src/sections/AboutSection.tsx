@@ -162,32 +162,25 @@ const AboutSection: React.FC = () => {
         );
       }
 
-      // ── Mouse dull → glow-on-connect ────────────────────────────────────────
-      // Mouse starts fully dull. When it scrolls into view (the CTA slide)
-      // the wire "connects" and the mouse powers up with colour + orange glow.
+      // ── Mouse dull → glow-on-connect (GPU Hardware Accelerated) ─────────────
+      // Mouse starts dull. As it scrolls into view, the dull overlay fades out (opacity: 1 -> 0)
+      // revealing the glowing mouse image underneath. Opacity transitions are 100% GPU accelerated!
+      const mouseDullOverlay = sectionRef.current?.querySelector('.mouse-dull-overlay');
       const mouseContainer = mouseContainerRef.current;
-      if (mouseContainer) {
-        // Initial state: fully greyscale + very dark
-        gsap.set(mouseContainer, {
-          filter: 'grayscale(100%) brightness(0.2)',
-        });
-
-        // Animate from dull to full colour + glow, triggered by the mouse
-        // container itself scrolling into view — reliable regardless of section height.
-        gsap.to(mouseContainer, {
-          filter:
-            'grayscale(0%) brightness(1.1)' +
-            ' drop-shadow(0 0 30px rgba(255,107,0,0.9))' +
-            ' drop-shadow(0 0 80px rgba(255,107,0,0.45))' +
-            ' drop-shadow(0 0 140px rgba(255,107,0,0.2))',
-          ease: 'power2.inOut',
-          scrollTrigger: {
-            trigger: mouseContainer,      // trigger ON the mouse element
-            start: 'top 85%',            // starts entering viewport from bottom
-            end: 'center 40%',           // fully in view / wire connected
-            scrub: 0.8,                  // smooth, follows scroll
-          },
-        });
+      if (mouseDullOverlay && mouseContainer) {
+        gsap.fromTo(mouseDullOverlay,
+          { opacity: 1 },
+          {
+            opacity: 0,
+            ease: 'power2.inOut',
+            scrollTrigger: {
+              trigger: mouseContainer,
+              start: 'top 85%',
+              end: 'center 40%',
+              scrub: 0.8,
+            },
+          }
+        );
       }
 
       // Slide-up elements
@@ -349,7 +342,7 @@ const AboutSection: React.FC = () => {
 
         {/* Role tags */}
         <div className="stagger-children mt-10 flex flex-wrap gap-3 justify-center">
-          {['Full-Stack Developer', 'BCA Student', 'UI / UX Enthusiast'].map(tag => (
+          {['AI / ML Engineer', 'Aspiring Data Scientist', 'BCA · SASTRA University'].map(tag => (
             <span key={tag} className="font-inter text-sm text-white/40 border border-white/10 rounded-full px-5 py-2">
               {tag}
             </span>
@@ -383,18 +376,18 @@ const AboutSection: React.FC = () => {
             className="heading-container font-playfair font-bold text-white leading-[1.1] mix-blend-difference"
             style={{ fontSize: 'clamp(36px, 5.5vw, 85px)' }}
           >
-            <SplitWords text="I'm a" /> <span className="text-[#FF6B00] italic inline-block overflow-hidden"><span className="inline-block word-reveal">Full-Stack</span></span><br />
-            <SplitWords text="Web Developer" />
+            <SplitWords text="I'm an" /> <span className="text-[#FF6B00] italic inline-block overflow-hidden"><span className="inline-block word-reveal">AI / ML</span></span><br />
+            <SplitWords text="Engineer" />
           </h3>
 
           <p className="slide-up font-inter text-lg md:text-xl text-white/45 mt-7 max-w-[560px] leading-[1.75] mix-blend-difference">
-            A BCA student building clean, responsive web experiences. I turn ideas into
-            production-ready products with modern technologies.
+            Aspiring Data Scientist pursuing BCA at SASTRA University (2023–2026, 78%).
+            Skilled in data preprocessing, EDA, feature engineering, and building AI-powered applications.
           </p>
 
           {/* Tech pills */}
           <div className="stagger-children mt-9 flex flex-wrap gap-2.5">
-            {['React', 'Node.js', 'TypeScript', 'Tailwind CSS', 'GSAP', 'MongoDB', 'Next.js'].map(tech => (
+            {['Python', 'PyTorch', 'TensorFlow', 'Scikit-learn', 'SQL', 'OpenCV', 'YOLO', 'LightGBM'].map(tech => (
               <span key={tech}
                 className="font-inter text-sm font-medium text-white/55 bg-white/[0.04] border border-white/8
                                rounded-full px-4 py-1.5 hover:border-[#FF6B00]/40 hover:text-[#FF6B00]
@@ -429,23 +422,23 @@ const AboutSection: React.FC = () => {
           className="heading-container font-playfair font-bold text-white leading-[1.1] mix-blend-difference"
           style={{ fontSize: 'clamp(40px, 6.5vw, 100px)' }}
         >
-          <SplitWords text="Coding is my" /> <span className="text-[#FF6B00] italic inline-block overflow-hidden"><span className="inline-block word-reveal">passion.</span></span>
+          <SplitWords text="Data &amp; AI is my" /> <span className="text-[#FF6B00] italic inline-block overflow-hidden"><span className="inline-block word-reveal">passion.</span></span>
         </h3>
 
         {/* Divider */}
         <div className="line-draw w-20 h-[1.5px] bg-[#FF6B00]/50 mt-10 mb-8" />
 
         <p className="slide-up font-inter text-xl md:text-2xl text-white/45 max-w-[680px] leading-[1.7] mix-blend-difference">
-          My goal is to deliver fresh, innovative solutions — bringing energy, precision, and craft
-          to everything I build.
+          From EDA and calibrated gradient-boosted models to real-time LLM agents and computer vision,
+          I solve real-world problems through data-driven engineering.
         </p>
 
         {/* Stats */}
         <div className="stagger-children mt-12 flex gap-10 md:gap-16">
           {[
-            { num: '2+', label: 'Years Coding' },
-            { num: '10+', label: 'Projects Built' },
-            { num: '∞', label: 'Ideas Brewing' },
+            { num: '78%', label: 'BCA · SASTRA Univ' },
+            { num: '2×', label: 'AI Hackathon Wins' },
+            { num: '77%', label: 'NPTEL Data Science' },
           ].map(stat => (
             <div key={stat.label}>
               <div
@@ -476,13 +469,27 @@ const AboutSection: React.FC = () => {
           style={{ transform: 'translateY(-45%) rotate(15deg)', top: '50%' }}
         >
 
+          {/* Glowing Base Mouse (Static filter pre-rendered once by GPU) */}
           <img
             ref={mouseImgRef}
             src="/image.png"
             alt="Mouse"
-            className="relative w-full h-auto
-                       drop-shadow-[20px_20px_60px_rgba(0,0,0,0.8)]
-                       pointer-events-none select-none"
+            className="relative w-full h-auto pointer-events-none select-none"
+            style={{
+              filter:
+                'brightness(1.1) drop-shadow(0 0 30px rgba(255,107,0,0.9)) drop-shadow(0 0 80px rgba(255,107,0,0.45)) drop-shadow(0 0 140px rgba(255,107,0,0.2)) drop-shadow(20px 20px 60px rgba(0,0,0,0.8))',
+            }}
+          />
+
+          {/* Dull Mouse Overlay (Static greyscale filter, opacity scrubbed 1 -> 0 on GPU) */}
+          <img
+            src="/image.png"
+            alt="Mouse Dull"
+            className="mouse-dull-overlay absolute inset-0 w-full h-auto pointer-events-none select-none z-10"
+            style={{
+              filter: 'grayscale(100%) brightness(0.2) drop-shadow(20px 20px 60px rgba(0,0,0,0.8))',
+              willChange: 'opacity',
+            }}
           />
 
           {/* cable port hidden marker kept for fallback – not used in updatePath */}
@@ -542,7 +549,7 @@ const AboutSection: React.FC = () => {
                 </div>
                 <div className="px-4 py-3">
                   <p className="text-white/50 font-inter text-[11px] leading-[1.6]">
-                    Skills, projects &amp; experience — packed into one clean document.
+                    AI/ML skills, projects &amp; education — packed into one clean document.
                   </p>
                   <div className="mt-3 flex items-center gap-1.5 text-[#FF6B00] font-inter text-[9px] font-bold uppercase tracking-[0.15em]">
                     <span>←</span><span>Click left button to grab it</span>

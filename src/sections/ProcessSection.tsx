@@ -9,33 +9,33 @@ gsap.registerPlugin(ScrollTrigger);
 const processSteps = [
   {
     number: '01',
-    title: 'Discover',
-    description: 'We define the goal, audience, style direction, and key pages for the project.',
+    title: 'Problem & Data',
+    description: 'Frame the ML objective, gather multi-source or tabular datasets, and define target metrics.',
   },
   {
     number: '02',
-    title: 'Wireframe',
-    description: 'I map the structure first so the layout feels clear before the visual design starts.',
+    title: 'EDA & Cleaning',
+    description: 'Run exploratory data analysis with Pandas, NumPy, and SQL to uncover distributions and anomalies.',
   },
   {
     number: '03',
-    title: 'Design',
-    description: 'The interface is shaped with typography, color, spacing, imagery, and interaction details.',
+    title: 'Feature Engineering',
+    description: 'Craft domain features, preprocess text/vision inputs, and eliminate leakage before training.',
   },
   {
     number: '04',
-    title: 'Build',
-    description: 'I turn the design into a responsive web experience with smooth motion and clean structure.',
+    title: 'Model & Tuning',
+    description: 'Train Scikit-learn, LightGBM, XGBoost, PyTorch, or TensorFlow models with hyperparameter search.',
   },
   {
     number: '05',
-    title: 'Refine',
-    description: 'We review the details, improve usability, and polish the final screens.',
+    title: 'Calibrate & Eval',
+    description: 'Validate probability calibration (Sigmoid), cross-source accuracy, and latency with MLflow.',
   },
   {
     number: '06',
-    title: 'Launch',
-    description: 'The final project is prepared for delivery with assets, links, and basic support notes.',
+    title: 'Deploy & Monitor',
+    description: 'Ship real-time APIs and batch scoring apps with FastAPI, React, Docker, and cloud deployment.',
   },
 ];
 

@@ -1,89 +1,122 @@
-import React, { useEffect, useRef } from 'react';
-import gsap from 'gsap';
+import React, { useEffect, useRef } from "react";
 
 const CustomCursor: React.FC = () => {
-  const cursorRef = useRef<HTMLDivElement>(null);
-  const cursorDotRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const dotRef  = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const cursor = cursorRef.current;
-    const cursorDot = cursorDotRef.current;
-    if (!cursor || !cursorDot) return;
+    const ring = ringRef.current;
+    const dot  = dotRef.current;
+    if (!ring || !dot) return;
 
-    // Quick setters for better performance
-    const xTo = gsap.quickTo(cursor, 'x', { duration: 0.15, ease: 'power3' });
-    const yTo = gsap.quickTo(cursor, 'y', { duration: 0.15, ease: 'power3' });
-    
-    const xDotto = gsap.quickTo(cursorDot, 'x', { duration: 0, ease: 'none' });
-    const yDotto = gsap.quickTo(cursorDot, 'y', { duration: 0, ease: 'none' });
+    let mx = -100, my = -100;
+    let rx = -100, ry = -100;
+    let rafId: number;
 
+    /* ── mouse position tracker (passive = 0 lag) ── */
     const onMouseMove = (e: MouseEvent) => {
-      xTo(e.clientX);
-      yTo(e.clientY);
-      xDotto(e.clientX);
-      yDotto(e.clientY);
+      mx = e.clientX;
+      my = e.clientY;
+      /* dot tracks instantly on GPU layer */
+      dot.style.transform = `translate3d(${mx - 4}px,${my - 4}px,0)`;
     };
 
-    window.addEventListener('mousemove', onMouseMove);
+    /* ── ring lerp loop in RAF for 60fps/120fps smoothness ── */
+    const loop = () => {
+      rx += (mx - rx) * 0.18;
+      ry += (my - ry) * 0.18;
+      ring.style.transform = `translate3d(${Math.round(rx) - 18}px,${Math.round(ry) - 18}px,0)`;
+      rafId = requestAnimationFrame(loop);
+    };
+    rafId = requestAnimationFrame(loop);
 
-    // Magnetic effect on links and buttons
-    const handleMouseEnter = () => {
-      gsap.to(cursor, { scale: 1.5, backgroundColor: 'transparent', borderColor: 'rgba(255, 255, 255, 0.8)', duration: 0.3 });
-      gsap.to(cursorDot, { scale: 0, opacity: 0, duration: 0.2 });
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
+
+    /* ── hover state delegation ── */
+    const SELECTOR = "a,button,input,textarea,[data-cursor='hover']";
+
+    const onOver = (e: MouseEvent) => {
+      if (!(e.target as Element).closest(SELECTOR)) return;
+      ring.style.width        = "48px";
+      ring.style.height       = "48px";
+      ring.style.borderColor  = "#FFA559";
+      ring.style.backgroundColor = "rgba(255, 107, 0, 0.12)";
+      ring.style.boxShadow    = "0 0 24px rgba(255, 107, 0, 0.6)";
+      ring.style.transition   = "width 0.2s ease-out, height 0.2s ease-out, border-color 0.2s ease-out, background-color 0.2s ease-out";
+      dot.style.opacity       = "0";
     };
 
-    const handleMouseLeave = () => {
-      gsap.to(cursor, { scale: 1, backgroundColor: 'transparent', borderColor: 'rgba(217, 68, 54, 0.5)', duration: 0.3 });
-      gsap.to(cursorDot, { scale: 1, opacity: 1, duration: 0.2 });
+    const onOut = (e: MouseEvent) => {
+      if (!(e.target as Element).closest(SELECTOR)) return;
+      ring.style.width        = "36px";
+      ring.style.height       = "36px";
+      ring.style.borderColor  ="#FF6B00";
+      ring.style.backgroundColor = "transparent";
+      ring.style.boxShadow    = "0 0 16px rgba(255, 107, 0, 0.7), inset 0 0 10px rgba(255, 107, 0, 0.25)";
+      dot.style.opacity       = "1";
     };
 
-    const addHoverListeners = () => {
-      const hoverElements = document.querySelectorAll('a, button, input, textarea, [data-cursor="hover"]');
-      hoverElements.forEach((el) => {
-        el.addEventListener('mouseenter', handleMouseEnter);
-        el.addEventListener('mouseleave', handleMouseLeave);
-      });
-    };
-
-    // Add listeners initially and on mutation (in case React renders new elements)
-    addHoverListeners();
-    const observer = new MutationObserver(addHoverListeners);
-    observer.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("mouseover", onOver, { passive: true });
+    document.addEventListener("mouseout",  onOut,  { passive: true });
 
     return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      observer.disconnect();
-      const hoverElements = document.querySelectorAll('a, button, input, textarea, [data-cursor="hover"]');
-      hoverElements.forEach((el) => {
-        el.removeEventListener('mouseenter', handleMouseEnter);
-        el.removeEventListener('mouseleave', handleMouseLeave);
-      });
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseover", onOver);
+      document.removeEventListener("mouseout",  onOut);
     };
   }, []);
 
-  // Use a media query to disable custom cursor on touch devices
-  const isTouchDevice = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
-
-  if (isTouchDevice) return null;
+  if (typeof window !== "undefined" && ("ontouchstart" in window || navigator.maxTouchPoints > 0)) {
+    return null;
+  }
 
   return (
     <>
-      <div 
-        ref={cursorRef} 
-        className="fixed top-0 left-0 w-8 h-8 border border-vermilion/50 rounded-full pointer-events-none mix-blend-difference transform -translate-x-1/2 -translate-y-1/2"
-        style={{ zIndex: 10002 }}
+      {/* Outer Ring — High contrast neon vermilion */}
+      <div
+        ref={ringRef}
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          width: 36,
+          height: 36,
+          borderRadius: "50%",
+          border: "2px solid #FF6B00",
+          boxShadow: "0 0 16px rgba(255, 107, 0, 0.7), inset 0 0 10px rgba(255, 107, 0, 0.25)",
+          pointerEvents: "none",
+          zIndex: 10002,
+          willChange: "transform",
+          transform: "translate3d(-200px,-200px,0)",
+          isolation: "isolate",
+        }}
       />
-      <div 
-        ref={cursorDotRef} 
-        className="fixed top-0 left-0 w-1.5 h-1.5 bg-vermilion rounded-full pointer-events-none transform -translate-x-1/2 -translate-y-1/2"
-        style={{ zIndex: 10002 }}
+
+      {/* Inner Dot — Ultra crisp bright core with white accent */}
+      <div
+        ref={dotRef}
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          width: 8,
+          height: 8,
+          borderRadius: "50%",
+          background: "#FFFFFF",
+          border: "1.5px solid #FF6B00",
+          boxShadow: "0 0 12px #FF6B00, 0 0 20px rgba(255, 107, 0, 0.8)",
+          pointerEvents: "none",
+          zIndex: 10003,
+          willChange: "transform",
+          transform: "translate3d(-200px,-200px,0)",
+          transition: "opacity 0.18s ease-out",
+        }}
       />
+
       <style>{`
-        /* Hide default cursor globally on non-touch devices */
         @media (pointer: fine) {
-          body, a, button, input, textarea {
-            cursor: none !important;
-          }
+          *, *::before, *::after { cursor: none !important; }
         }
       `}</style>
     </>
